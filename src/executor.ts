@@ -15,3 +15,26 @@ export interface ExecutionRequest {
   headers: Record<string, string>;
   body?: any;
 }
+
+export async function executeRequest(request: ExecutionRequest): Promise<ExecutionResult> {
+  const startTime = Date.now();
+
+  const config: AxiosRequestConfig = {
+    url: request.url,
+    method: request.method as Method,
+    headers: request.headers,
+    data: request.body,
+  };
+
+  const response = await axios(config);
+
+  const durationMs = Date.now() - startTime;
+
+  return {
+    success: true,
+    statusCode: response.status,
+    durationMs,
+    headers: response.headers as Record<string, string>,
+    data: response.data,
+  };
+}
