@@ -23,4 +23,37 @@ describe('Probing Engine', () => {
     expect(result.headers['x-custom-header']).toBe('test');
     expect(result.durationMs).toBeGreaterThanOrEqual(0);
   });
+
+  it('should capture 404 responses without throwing', async () => {
+    nock('https://api.example.com')
+      .post('/data')
+      .reply(404, { error: 'Not Found' });
+
+    const result = await executeRequest({
+      url: 'https://api.example.com/data',
+      method: 'POST',
+      headers: {},
+      body: { test: true }
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.statusCode).toBe(404);
+    expect(result.data).toEqual({ error: 'Not Found' });
+  });
+
+  it('should handle network errors gracefully', async () => {
+    nock('https://api.example.com')
+      .get('/timeout')
+      .replyWithError('Network timeout');
+
+    const result = await executeRequest({
+      url: 'https://api.example.com/timeout',
+      method: 'GET',
+      headers: {}
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.statusCode).toBe(0);
+    expect(result.error).toContain('Network timeout');
+  });
 });

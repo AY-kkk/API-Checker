@@ -26,15 +26,51 @@ export async function executeRequest(request: ExecutionRequest): Promise<Executi
     data: request.body,
   };
 
-  const response = await axios(config);
+  try {
+    const response = await axios(config);
+    const durationMs = Date.now() - startTime;
 
-  const durationMs = Date.now() - startTime;
-
-  return {
-    success: true,
-    statusCode: response.status,
-    durationMs,
-    headers: response.headers as Record<string, string>,
-    data: response.data,
-  };
+    return {
+      success: true,
+      statusCode: response.status,
+      durationMs,
+      headers: response.headers as Record<string, string>,
+      data: response.data,
+    };
+  } catch (error: any) {
+    const durationMs = Date.now() - startTime;
+    
+    if (error.response) {
+      // The request was made and the server responded with a status code
+      // that falls out of the range of 2xx
+      return {
+        success: false,
+        statusCode: error.response.status,
+        durationMs,
+        headers: error.response.headers as Record<string, string>,
+        data: error.response.data,
+        error: error.message,
+      };
+    } else if (error.request) {
+      // The request was made but no response was received
+      return {
+        success: false,
+        statusCode: 0,
+        durationMs,
+        headers: {},
+        data: null,
+        error: error.message,
+      };
+    } else {
+      // Something happened in setting up the request that triggered an Error
+      return {
+        success: false,
+        statusCode: 0,
+        durationMs,
+        headers: {},
+        data: null,
+        error: error.message,
+      };
+    }
+  }
 }
