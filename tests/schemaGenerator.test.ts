@@ -1,4 +1,4 @@
-import { generateSchema } from '../src/schemaGenerator';
+import { generateSchema, generateAssertions } from '../src/schemaGenerator';
 
 describe('Schema Generator', () => {
   it('should derive schema from a complex object', () => {
@@ -24,5 +24,24 @@ describe('Schema Generator', () => {
     expect(schema.properties?.details.type).toBe('object');
     expect(schema.properties?.details.properties?.score.type).toBe('number');
     expect(schema.properties?.nullField.type).toBe('null');
+  });
+});
+
+describe('Assertion Generator', () => {
+  it('should generate basic assertions from schema', () => {
+    const data = {
+      status: "success",
+      code: 200,
+      data: {
+        items: []
+      }
+    };
+
+    const assertions = generateAssertions(data);
+    
+    expect(assertions).toContain('expect(response.status).toBeType("string");');
+    expect(assertions).toContain('expect(response.code).toBeType("number");');
+    expect(assertions).toContain('expect(response.data).toBeType("object");');
+    expect(assertions).toContain('expect(response.data.items).toBeType("array");');
   });
 });
