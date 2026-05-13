@@ -14,7 +14,7 @@ describe('cURL Parser', () => {
   it('should parse user specific complex truncated payload', () => {
     const complexCurl = `curl -X POST 'https://ark-cn-beijing.bytedance.net/api/v3/chat/completions' \\
   -H 'Content-Type: application/json' \\
-  -H 'Authorization: Bearer a823b6bc-c300-4c4c-a6b5-c8ed5d6125e9' \\
+  -H 'Authorization: Bearer test-token-redacted' \\
   -H 'ark-chat-server: true' \\
   -d '{
       "model": "ep-20260507181302-cbjpw",
