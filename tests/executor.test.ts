@@ -1,6 +1,10 @@
 import nock from 'nock';
 import { executeRequest } from '../src/executor';
 
+jest.mock('dns/promises', () => ({
+  lookup: jest.fn(async () => [{ address: '93.184.216.34', family: 4 }]),
+}));
+
 describe('Probing Engine', () => {
   afterEach(() => {
     nock.cleanAll();
@@ -44,7 +48,7 @@ describe('Probing Engine', () => {
   it('should handle network errors gracefully', async () => {
     nock('https://api.example.com')
       .get('/timeout')
-      .replyWithError('Network timeout');
+      .replyWithError(new Error('Network timeout'));
 
     const result = await executeRequest({
       url: 'https://api.example.com/timeout',
@@ -55,5 +59,17 @@ describe('Probing Engine', () => {
     expect(result.success).toBe(false);
     expect(result.statusCode).toBe(0);
     expect(result.error).toContain('Network timeout');
+  });
+
+  it('should block localhost requests before execution', async () => {
+    const result = await executeRequest({
+      url: 'http://127.0.0.1/admin',
+      method: 'GET',
+      headers: {}
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.statusCode).toBe(0);
+    expect(result.error).toContain('禁止访问');
   });
 });
