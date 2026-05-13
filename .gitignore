@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.DS_Store
+.env
+*.obj
+*.mtl
+*.zip
+data/request-history/
+
+# Temporary logs
+*.log
+*.tmp
+*.temp
+/logs/
+/tmp/
+/var/log/
