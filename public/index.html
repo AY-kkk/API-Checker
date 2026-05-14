@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>API 走查分析器</title>
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/components.css" />
+    <link rel="stylesheet" href="./sidebar.css" />
+    <link rel="stylesheet" href="./formatGuide.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" id="workspaceSidebar" aria-label="项目库">
+        <div class="sidebar-header">
+          <div>
+            <h2>项目库</h2>
+          </div>
+          <button class="sidebar-icon-btn" id="toggleSidebarButton" type="button">收起</button>
+        </div>
+        <p class="sidebar-message" id="storageStatus" hidden></p>
+        <input class="sidebar-search" id="sidebarSearchInput" type="search" placeholder="搜索文件夹或 .md 文档" />
+        <div class="sidebar-actions">
+          <button id="newFolderButton" type="button">新建文件夹</button>
+          <button id="refreshHistoryButton" type="button">刷新</button>
+        </div>
+        <h3 class="sidebar-section-title">请求历史</h3>
+        <div class="sidebar-tree" id="sidebarTree"></div>
+        <section class="sidebar-doc-viewer" id="historyViewer" hidden aria-label="Markdown 文档查看器">
+          <div class="doc-viewer-header">
+            <strong id="historyDocTitle">未选择文档</strong>
+            <button id="closeHistoryDocButton" type="button">关闭</button>
+          </div>
+          <textarea id="historyDocContent" readonly spellcheck="false"></textarea>
+          <div class="doc-viewer-actions">
+            <button id="copyHistoryDocButton" type="button">复制内容</button>
+            <button id="exportHistoryDocButton" type="button">导出 .md</button>
+          </div>
+        </section>
+        <div class="sidebar-context-menu" id="sidebarContextMenu" hidden></div>
+      </aside>
+      <div class="sidebar-resizer" id="sidebarResizer" aria-hidden="true"></div>
+      <main class="page-shell">
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <span class="eyebrow">API 走查工具 · cURL 参数分析</span>
+          <h1 id="page-title">API走查工具</h1>
+          <p>
+            前端先调用 <strong>POST /api/inspect</strong> 展示参数分析，再在执行
+            <strong>POST /api/analyze</strong> 前用本次会话密钥替换
+            <code>{{API_KEY}}</code> 占位符。密钥仅在浏览器内存中通过 Web Crypto
+            加密，不会被保存。
+          </p>
+        </div>
+        <aside class="status-card" aria-label="服务状态">
+          <span>当前服务</span>
+          <strong id="serviceStatus">待分析</strong>
+        </aside>
+      </section>
+
+      <section class="workspace" aria-label="API 分析工作台">
+        <form class="panel" id="analyzeForm">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">输入 cURL</h2>
+              <p class="panel-subtitle">支持带 Header、Body 的标准 cURL 命令。</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field">
+                <label class="field-label" for="templateSelect">请求模板</label>
+                <select id="templateSelect" name="templateId" aria-describedby="templateHelp">
+                  <option value="generic-http">通用 HTTP 请求</option>
+                  <option value="chat-completions">Chat Completions 请求</option>
+                </select>
+                <p class="hint" id="templateHelp">模板会影响 /api/inspect 的参数规则。</p>
+              </div>
+              <div class="field">
+                <label class="field-label" for="sessionKeyInput">
+                  会话密钥
+                  <span id="keyStatus">未载入</span>
+                </label>
+                <div class="secret-row">
+                  <input
+                    id="sessionKeyInput"
+                    name="sessionKey"
+                    type="password"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="粘贴 API Key 后点击载入"
+                    aria-describedby="sessionKeyHelp"
+                  />
+                  <button class="btn btn-secondary" id="saveKeyButton" type="button">载入</button>
+                  <button class="btn btn-ghost" id="clearKeyButton" type="button">清除</button>
+                </div>
+                <p class="hint secure-hint" id="sessionKeyHelp">密钥不会被保存，仅在当前页面会话内加密暂存。</p>
+              </div>
+            </div>
+            <label class="field-label" for="curlInput">
+              cURL 命令
+              <span id="curlLength">0 字符</span>
+            </label>
+            <textarea
+              id="curlInput"
+              name="curl"
+              spellcheck="false"
+              placeholder="curl -X POST https://api.example.com/users -H 'Content-Type: application/json' -d '{&quot;name&quot;:&quot;Alice&quot;}'"
+              aria-describedby="curlHelp"
+            ></textarea>
+            <p class="hint" id="curlHelp">提示：请勿粘贴密钥、Token（访问令牌）等敏感信息到共享环境。</p>
+            <div class="actions">
+              <button class="btn btn-primary" id="analyzeButton" type="submit">
+                <span id="buttonText">开始分析</span>
+              </button>
+              <button class="btn btn-secondary" id="inspectButton" type="button">仅参数走查</button>
+              <button class="btn btn-secondary" id="sampleButton" type="button">填充示例</button>
+              <button class="btn btn-secondary" id="clearButton" type="button">清空</button>
+            </div>
+          </div>
+        </form>
+
+        <section class="panel" aria-live="polite" aria-label="分析结果">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">分析结果</h2>
+              <p class="panel-subtitle">展示修复结果、执行状态、Schema 和断言建议。</p>
+            </div>
+            <button class="btn btn-secondary" id="copyButton" type="button" disabled>复制结果</button>
+          </div>
+          <div class="panel-body">
+            <div class="message message-error" id="errorMessage" role="alert"></div>
+            <div class="message message-info" id="infoMessage"></div>
+            <div id="resultRoot">
+              <div class="empty-state">还没有分析结果。请在左侧粘贴 cURL，或点击“填充示例”快速体验。</div>
+            </div>
+          </div>
+        </section>
+      </section>
+      </main>
+    </div>
+    <script src="./logger.js" defer></script>
+    <script src="./formatGuide.js" defer></script>
+    <script src="/js/apiClient.js"></script>
+    <script src="/js/keyManager.js"></script>
+    <script src="/js/resultRenderer.js"></script>
+    <script src="/js/appController.js"></script>
+    <script src="/js/historyApi.js"></script>
+    <script src="/js/historyTree.js"></script>
+    <script src="/js/contextMenu.js"></script>
+    <script src="/js/historyController.js"></script>
+  </body>
+</html>
