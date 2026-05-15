@@ -116,6 +116,8 @@
     if (/[\\/:*?"<>|]/.test(name)) return "名称不能包含特殊字符 \\/:*?\"<>|";
     return null;
   }
+
+  function renderTreeWrapper() {
     historyTreeRenderer.renderTree(elements.tree, nodes, {
       activeFolderPath,
       selectedDocument,
@@ -371,9 +373,12 @@
   }
 
   function toggleSidebar() {
+    if (!elements.root) return;
     const collapsed = elements.root.classList.toggle("sidebar-collapsed");
-    elements.toggleButton.textContent = collapsed ? "展开" : "收起";
-    elements.toggleButton.setAttribute("aria-expanded", String(!collapsed));
+    if (elements.toggleButton) {
+      elements.toggleButton.textContent = collapsed ? "展开" : "收起";
+      elements.toggleButton.setAttribute("aria-expanded", String(!collapsed));
+    }
   }
 
   function connectHistoryEvents() {
