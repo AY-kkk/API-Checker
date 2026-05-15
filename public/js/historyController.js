@@ -12,14 +12,21 @@
     status: document.querySelector("#storageStatus"),
     contextMenu: document.querySelector("#sidebarContextMenu"),
     newFolder: document.querySelector("#newFolderButton"),
-    refresh: document.querySelector("#refreshHistoryButton"),
     toggleButton: document.querySelector("#toggleSidebarButton"),
     viewer: document.querySelector("#historyViewer"),
     docTitle: document.querySelector("#historyDocTitle"),
     docContent: document.querySelector("#historyDocContent"),
     copyDoc: document.querySelector("#copyHistoryDocButton"),
     exportDoc: document.querySelector("#exportHistoryDocButton"),
-    closeDoc: document.querySelector("#closeHistoryDocButton")
+    closeDoc: document.querySelector("#closeHistoryDocButton"),
+    // Modal
+    promptModal: document.querySelector("#promptModal"),
+    promptForm: document.querySelector("#promptForm"),
+    promptTitle: document.querySelector("#promptTitle"),
+    promptMessage: document.querySelector("#promptMessage"),
+    promptInput: document.querySelector("#promptInput"),
+    promptError: document.querySelector("#promptError"),
+    promptCancel: document.querySelector("#promptCancel")
   };
 
   let nodes = [];
@@ -62,7 +69,53 @@
     }
   }
 
-  function renderTreeWrapper() {
+  function showPromptModal(title, message, defaultValue = "", validator = null) {
+    return new Promise((resolve) => {
+      elements.promptTitle.textContent = title;
+      elements.promptMessage.textContent = message;
+      elements.promptInput.value = defaultValue;
+      elements.promptError.textContent = "";
+      elements.promptError.hidden = true;
+
+      const handleCancel = () => {
+        cleanup();
+        elements.promptModal.close();
+        resolve(null);
+      };
+
+      const handleSubmit = (event) => {
+        event.preventDefault();
+        const value = elements.promptInput.value.trim();
+        if (validator) {
+          const error = validator(value);
+          if (error) {
+            elements.promptError.textContent = error;
+            elements.promptError.hidden = false;
+            return;
+          }
+        }
+        cleanup();
+        elements.promptModal.close();
+        resolve(value);
+      };
+
+      const cleanup = () => {
+        elements.promptCancel.removeEventListener("click", handleCancel);
+        elements.promptForm.removeEventListener("submit", handleSubmit);
+      };
+
+      elements.promptCancel.addEventListener("click", handleCancel);
+      elements.promptForm.addEventListener("submit", handleSubmit);
+
+      elements.promptModal.showModal();
+    });
+  }
+
+  function validateFolderName(name) {
+    if (!name) return "名称不能为空";
+    if (/[\\/:*?"<>|]/.test(name)) return "名称不能包含特殊字符 \\/:*?\"<>|";
+    return null;
+  }
     historyTreeRenderer.renderTree(elements.tree, nodes, {
       activeFolderPath,
       selectedDocument,
@@ -171,10 +224,10 @@
   }
 
   async function createFolder(parentPath = activeFolderPath) {
-    const name = prompt("请输入文件夹名称", "新项目");
-    if (!name || !name.trim()) return;
+    const name = await showPromptModal("新建文件夹", "将在当前选中的目录下创建新文件夹。", "新项目", validateFolderName);
+    if (!name) return;
     try {
-      const payload = await historyApi.createFolder(parentPath, name.trim());
+      const payload = await historyApi.createFolder(parentPath, name);
       activeFolderPath = payload.folder?.path || parentPath || "";
       applyHistoryPayload(payload, { highlightPath: activeFolderPath, expandPath: parentPath || "" });
       showStatus("文件夹已创建。");
@@ -184,10 +237,10 @@
   }
 
   async function renameTarget(target) {
-    const name = prompt("请输入新名称", target.name || "");
-    if (!name || !name.trim()) return;
+    const name = await showPromptModal("重命名", "请输入新的名称。", target.name || "", validateFolderName);
+    if (!name) return;
     try {
-      const payload = await historyApi.renameTarget(target.path, name.trim());
+      const payload = await historyApi.renameTarget(target.path, name);
       if (activeFolderPath === target.path) activeFolderPath = payload.folder?.path || activeFolderPath;
       if (selectedDocument?.path === target.path) selectedDocument.path = payload.folder?.path || selectedDocument.path;
       applyHistoryPayload(payload, { highlightPath: payload.folder?.path });
@@ -259,7 +312,7 @@
     event.stopPropagation();
     if (!row || !elements.tree.contains(row)) {
       contextTarget = { type: "folder", name: "请求历史", path: "" };
-      contextMenuLogic.updateContextMenu(elements.contextMenu, [["新建根文件夹", () => createFolder("")], ["刷新", () => loadTree()]], () => { contextTarget = null; });
+      contextMenuLogic.updateContextMenu(elements.contextMenu, [["新建根文件夹", () => createFolder("")]], () => { contextTarget = null; });
       contextMenuLogic.positionContextMenu(event, elements.contextMenu);
       return;
     }
@@ -345,7 +398,6 @@
     elements.tree?.addEventListener("dblclick", handleNodeDoubleClick);
     elements.tree?.addEventListener("contextmenu", showContextMenu);
     elements.newFolder?.addEventListener("click", () => createFolder(activeFolderPath));
-    elements.refresh?.addEventListener("click", loadTree);
     elements.search?.addEventListener("input", () => {
       searchKeyword = elements.search.value.trim().toLowerCase();
       renderTreeWrapper();

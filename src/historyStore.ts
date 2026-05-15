@@ -266,28 +266,68 @@ export async function getHistoryTree() {
   return { root: HISTORY_ROOT, nodes: await scanDirectory() };
 }
 
+function validateSafeName(name: unknown): string {
+  const nameStr = typeof name === 'string' ? name.trim() : '';
+  if (!nameStr) {
+    throw new Error('名称不能为空');
+  }
+  if (/[\\/:*?"<>|]/.test(nameStr)) {
+    throw new Error('名称包含非法字符');
+  }
+  if (nameStr === '.' || nameStr === '..') {
+    throw new Error('非法的文件夹名称');
+  }
+  return nameStr;
+}
+
 export async function createHistoryFolder(parentPath: string | undefined, name: unknown) {
+  const safeName = validateSafeName(name);
   await ensureRoot();
   const safeParentPath = assertSafeRelativePath(parentPath || '');
   await fsp.mkdir(resolveHistoryPath(safeParentPath), { recursive: true });
-  return createUniqueDirectory(safeParentPath, String(name || '新文件夹'));
+  return createUniqueDirectory(safeParentPath, safeName);
 }
 
-export async function renameHistoryPath(relativePath: string, name: unknown) {
+export async function renameHistoryPath(oldRelativePath: string | undefined, newName: unknown) {
+  const safeNewName = validateSafeName(newName);
   await ensureRoot();
-  const safePath = assertSafeRelativePath(relativePath);
-  let newName = sanitizeName(name, '未命名');
-  if (safePath.endsWith('.md') && !newName.endsWith('.md')) {
-    newName = `${newName}.md`;
+  const oldSafePath = assertSafeRelativePath(oldRelativePath);
+  const parentRelativePath = path.dirname(oldSafePath);
+  
+  const oldAbsPath = resolveHistoryPath(oldSafePath);
+  try {
+    await fsp.access(oldAbsPath);
+  } catch {
+    throw new Error('目标路径不存在');
   }
-  const sourcePath = resolveHistoryPath(safePath);
-  const targetRelativePath = toPosix(path.join(path.posix.dirname(safePath), newName));
-  const targetPath = resolveHistoryPath(targetRelativePath);
-  if (sourcePath !== targetPath && await pathExists(targetPath)) {
-    throw new Error('重命名失败：目标名称已存在。');
+
+  const isDirectory = (await fsp.stat(oldAbsPath)).isDirectory();
+  let finalNewName = safeNewName;
+  if (!isDirectory && !finalNewName.endsWith('.md')) {
+    finalNewName += '.md';
   }
-  await fsp.rename(sourcePath, targetPath);
-  return { path: targetRelativePath, name: newName };
+
+  let newRelativePath = parentRelativePath === '.' ? finalNewName : path.join(parentRelativePath, finalNewName);
+  let newAbsPath = resolveHistoryPath(newRelativePath);
+
+  let counter = 1;
+  while (true) {
+    try {
+      await fsp.access(newAbsPath);
+      // exists
+      const nameWithoutExt = isDirectory ? finalNewName : path.basename(finalNewName, '.md');
+      const ext = isDirectory ? '' : '.md';
+      const tryName = `${nameWithoutExt} (${counter})${ext}`;
+      newRelativePath = parentRelativePath === '.' ? tryName : path.join(parentRelativePath, tryName);
+      newAbsPath = resolveHistoryPath(newRelativePath);
+      counter++;
+    } catch {
+      break;
+    }
+  }
+
+  await fsp.rename(oldAbsPath, newAbsPath);
+  return { folder: { path: newRelativePath } };
 }
 
 export async function deleteHistoryPath(relativePath: string) {

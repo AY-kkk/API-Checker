@@ -22,8 +22,7 @@
         <p class="sidebar-message" id="storageStatus" hidden></p>
         <input class="sidebar-search" id="sidebarSearchInput" type="search" placeholder="搜索文件夹或 .md 文档" />
         <div class="sidebar-actions">
-          <button id="newFolderButton" type="button">新建文件夹</button>
-          <button id="refreshHistoryButton" type="button">刷新</button>
+          <button id="newFolderButton" type="button" style="grid-column: 1 / -1;">新建文件夹</button>
         </div>
         <h3 class="sidebar-section-title">请求历史</h3>
         <div class="sidebar-tree" id="sidebarTree"></div>
@@ -140,6 +139,20 @@
       </section>
       </main>
     </div>
+    <dialog id="promptModal" class="modal" aria-labelledby="promptTitle">
+      <form method="dialog" id="promptForm" class="modal-content">
+        <h3 id="promptTitle" class="modal-title"></h3>
+        <p id="promptMessage" class="modal-desc"></p>
+        <div class="field">
+          <input type="text" id="promptInput" class="modal-input" required autocomplete="off" spellcheck="false" />
+          <div class="modal-error" id="promptError"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="promptCancel">取消</button>
+          <button type="submit" class="btn btn-primary" id="promptConfirm">确认</button>
+        </div>
+      </form>
+    </dialog>
     <script src="./logger.js" defer></script>
     <script src="./formatGuide.js" defer></script>
     <script src="/js/apiClient.js"></script>
