@@ -34,18 +34,29 @@ window.historyTree = (function () {
     const hasChildren = node.type === "folder" && (node.children || []).some(child => nodeMatches(child, searchKeyword));
     const isCollapsed = node.type === "folder" && collapsedFolders.has(node.path);
     row.append(
-      createElement("span", "tree-toggle", node.type === "folder" ? (isCollapsed ? ">" : "v") : ""),
+      createElement("span", "tree-toggle", ""),
       createElement("span", "tree-icon", node.type === "folder" ? "DIR" : "MD"),
       createElement("span", "tree-title", node.name)
     );
     if (node.type === "folder") {
       row.classList.toggle("tree-folder-empty", !hasChildren);
       row.setAttribute("aria-expanded", String(!isCollapsed));
-    }
-    if (node.type === "document") row.appendChild(createElement("span", "tree-meta", formatTime(node.updatedAt)));
-    wrapper.appendChild(row);
-    if (node.type === "folder" && !isCollapsed) {
-      (node.children || []).filter(child => nodeMatches(child, searchKeyword)).forEach((child) => wrapper.appendChild(renderNode(child, depth + 1, options)));
+      wrapper.appendChild(row);
+
+      const childrenWrapper = createElement("div", "tree-children");
+      if (isCollapsed) childrenWrapper.classList.add("tree-collapsed");
+      const childrenInner = createElement("div", "tree-children-inner");
+      
+      if (node.children) {
+        node.children.filter(child => nodeMatches(child, searchKeyword)).forEach((child) => {
+          childrenInner.appendChild(renderNode(child, depth + 1, options));
+        });
+      }
+      childrenWrapper.appendChild(childrenInner);
+      wrapper.appendChild(childrenWrapper);
+    } else {
+      if (node.type === "document") row.appendChild(createElement("span", "tree-meta", formatTime(node.updatedAt)));
+      wrapper.appendChild(row);
     }
     return wrapper;
   }

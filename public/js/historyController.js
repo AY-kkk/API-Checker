@@ -110,14 +110,30 @@
     const { kind, path } = node.dataset;
     if (kind === "folder") {
       if (event.target.closest(".tree-toggle")) {
-        if (collapsedFolders.has(path)) collapsedFolders.delete(path);
-        else collapsedFolders.add(path);
-        renderTreeWrapper();
+        const childrenWrapper = node.nextElementSibling;
+        if (collapsedFolders.has(path)) {
+          collapsedFolders.delete(path);
+          if (childrenWrapper) childrenWrapper.classList.remove("tree-collapsed");
+          node.setAttribute("aria-expanded", "true");
+        } else {
+          collapsedFolders.add(path);
+          if (childrenWrapper) childrenWrapper.classList.add("tree-collapsed");
+          node.setAttribute("aria-expanded", "false");
+        }
         return;
       }
+      // Clicked on folder title (make it active)
+      const previousActive = elements.tree.querySelector(".tree-node-active.folder-node");
+      if (previousActive) previousActive.classList.remove("tree-node-active");
+      node.classList.add("tree-node-active");
+      
       activeFolderPath = path || "";
       collapsedFolders.delete(activeFolderPath);
-      renderTreeWrapper();
+      
+      const childrenWrapper = node.nextElementSibling;
+      if (childrenWrapper) childrenWrapper.classList.remove("tree-collapsed");
+      node.setAttribute("aria-expanded", "true");
+
       showStatus("已选择保存目标文件夹。");
     }
   }
@@ -129,15 +145,26 @@
     if (kind === "document") openDocument(path);
   }
 
-  async function openDocument(documentPath) {
+  async function openDocument(documentPath, skipPushState = false) {
     try {
       const payload = await historyApi.openDocument(documentPath);
       selectedDocument = payload.document;
       elements.viewer.hidden = false;
       elements.docTitle.textContent = selectedDocument.name;
       elements.docContent.value = selectedDocument.content;
-      renderTreeWrapper();
+      
+      const previousActive = elements.tree.querySelector(".tree-node-active.request-node");
+      if (previousActive) previousActive.classList.remove("tree-node-active");
+      const currentActive = elements.tree.querySelector(`[data-path="${CSS.escape(documentPath)}"]`);
+      if (currentActive) currentActive.classList.add("tree-node-active");
+      
       showStatus("Markdown 文档已打开。");
+
+      if (!skipPushState) {
+        const url = new URL(window.location);
+        url.searchParams.set("doc", documentPath);
+        window.history.pushState({ path: documentPath }, "", url.toString());
+      }
     } catch (error) {
       showStatus(error.message || "文档打开失败。", "danger");
     }
@@ -210,12 +237,20 @@
     }
   }
 
-  function closeDocument() {
+  function closeDocument(skipPushState = false) {
     selectedDocument = null;
     elements.viewer.hidden = true;
     elements.docTitle.textContent = "未选择文档";
     elements.docContent.value = "";
-    renderTreeWrapper();
+    
+    const previousActive = elements.tree.querySelector(".tree-node-active.request-node");
+    if (previousActive) previousActive.classList.remove("tree-node-active");
+
+    if (!skipPushState) {
+      const url = new URL(window.location);
+      url.searchParams.delete("doc");
+      window.history.pushState(null, "", url.toString());
+    }
   }
 
   function showContextMenu(event) {
@@ -323,14 +358,30 @@
     document.addEventListener("click", (event) => {
       if (!elements.contextMenu?.contains(event.target)) contextMenuLogic.hideContextMenu(elements.contextMenu, () => { contextTarget = null; });
     });
+    window.addEventListener("popstate", () => {
+      const docPath = new URLSearchParams(window.location.search).get("doc");
+      if (docPath) openDocument(docPath, true);
+      else closeDocument(true);
+    });
     bindResize();
   }
 
   async function init() {
     if (!elements.root || !elements.tree) return;
     bindEvents();
+    
+    const initialDoc = new URLSearchParams(window.location.search).get("doc");
+    if (initialDoc) {
+      expandAncestors(initialDoc);
+      highlightedPath = initialDoc;
+    }
+    
     await loadTree();
     connectHistoryEvents();
+    
+    if (initialDoc) {
+      openDocument(initialDoc, true);
+    }
   }
 
   document.addEventListener("DOMContentLoaded", init);
