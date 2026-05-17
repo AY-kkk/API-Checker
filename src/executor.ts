@@ -1,4 +1,5 @@
 import axios, { AxiosRequestConfig, Method } from 'axios';
+import { validateOutboundUrl } from './security/urlPolicy';
 
 export interface ExecutionResult {
   success: boolean;
@@ -19,14 +20,17 @@ export interface ExecutionRequest {
 export async function executeRequest(request: ExecutionRequest): Promise<ExecutionResult> {
   const startTime = Date.now();
 
-  const config: AxiosRequestConfig = {
-    url: request.url,
-    method: request.method as Method,
-    headers: request.headers,
-    data: request.body,
-  };
-
   try {
+    await validateOutboundUrl(request.url);
+
+    const config: AxiosRequestConfig = {
+      url: request.url,
+      method: request.method as Method,
+      headers: request.headers,
+      data: request.body,
+      maxRedirects: 0,
+    };
+
     const response = await axios(config);
     const durationMs = Date.now() - startTime;
 

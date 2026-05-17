@@ -1,0 +1,90 @@
+.fix-command-view,
+.fix-command-editor {
+  width: 100%;
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #0f172a;
+  color: #e5e7eb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.fix-command-editor {
+  min-height: 120px;
+  background: #ffffff;
+  color: #111827;
+  resize: vertical;
+}
+.fix-mark {
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.fix-mark-syntax {
+  color: #ff0000;
+  text-decoration: underline wavy #ff0000 1.5px;
+}
+.fix-mark-missing {
+  background: rgba(255, 0, 0, 0.18);
+  color: #ff0000;
+}
+.fix-mark-logic {
+  color: #ff0000;
+  box-shadow: inset 0 -2px 0 rgba(255, 0, 0, 0.35);
+}
+.fix-mark:focus-visible,
+.missing-fix-block button:focus-visible,
+.fix-toolbar button:focus-visible {
+  outline: 2px solid #ff0000;
+  outline-offset: 2px;
+}
+.fix-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 8px 0;
+}
+.fix-toolbar button,
+.missing-fix-block button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 0, 0, 0.35);
+  border-radius: 10px;
+  background: #fff5f5;
+  color: #b00000;
+  font-weight: 800;
+}
+.missing-fix-block {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid rgba(255, 0, 0, 0.28);
+  border-radius: 12px;
+  background: rgba(255, 0, 0, 0.08);
+}
+.missing-fix-block strong {
+  color: #b00000;
+}
+.missing-fix-block p {
+  margin: 6px 0 10px;
+}
+.fix-history {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.fix-history summary,
+.fix-card details summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+.fix-history-warning {
+  color: #b00000;
+  font-weight: 800;
+}
